@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dancing automata</title>
+<meta name="claude:search" content="A song visualizer where four machines from automata theory run on the beats of music. Play the demo or open a song and watch neurons fire, stack rings open and close, a circular tape get checked and a Turing machine fill the background. Flat, saturated colour that changes with each section of the song.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=STIX+Two+Text:ital,wght@0,500;0,600;1,400&display=swap">
+<style>
+:root{color-scheme:dark;--serif:"STIX Two Text",Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#2433b0;color:#fff;font:16px/1.45 "Instrument Sans",system-ui,sans-serif}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block}
+main{position:relative;width:372px;min-height:100vh;padding:22px 12px 14px 32px;display:flex;flex-direction:column;gap:18px;justify-content:space-between}
+h1{font:600 40px/1.02 var(--serif);margin:0 0 10px;letter-spacing:-.01em}
+p{margin:0}
+dl{margin:0;display:grid;gap:10px}
+dt{font-size:14px}
+dd{margin:0;font:500 23px/1.2 var(--serif)}
+dd small{display:block;font:400 14px/1.4 "Instrument Sans",system-ui,sans-serif;margin-top:2px}
+.go{display:grid;gap:8px}
+.pair{display:grid;grid-template-columns:1.3fr 1fr;gap:8px}
+button,select{font:600 16px/1.2 "Instrument Sans",system-ui,sans-serif;min-height:44px;padding:10px 16px;border-radius:4px;border:1.5px solid #fff;background:#0003;color:#fff;text-align:left;cursor:pointer;width:100%}
+select option{color:#111;background:#fff}
+button:hover:not(:disabled){background:#fff3}
+#play{background:#fff;color:#14143a}
+#play:hover{background:#ffd02e;border-color:#ffd02e}
+button:disabled{opacity:.6;border-style:dashed;cursor:not-allowed}
+:focus-visible{outline:3px solid #ffd02e;outline-offset:2px}
+label{display:flex;justify-content:space-between;font-size:14px}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:#fff}
+.note{font-size:14px}
+a{color:#fff;text-underline-offset:3px}
+a:hover{color:#ffd02e}
+.by{font-size:14px;margin-top:4px}
+.by a{white-space:nowrap}
+[hidden]{display:none!important}
+@media(max-width:860px){
+#stage{position:relative;height:min(100vw,62vh)}
+main{width:auto;min-height:0;padding:20px}
+h1{font-size:34px}
+}
+</style>
+</head>
+<body>
+<canvas id="stage" role="img" aria-label="Four nested machines moving to the music. The panel describes what each one is doing."></canvas>
+<main>
+  <header>
+    <h1>Dancing automata</h1>
+    <p id="status" role="status"></p>
+    <p class="by">Built from <a href="https://github.com/Mattboss10">Dancing automata by Matthew Cohen</a></p>
+  </header>
+  <dl>
+    <div><dt>Finite automaton, the neurons</dt><dd><span id="dfa"></span><small>One step per kick, snare or hat. <span id="bpm"></span></small></dd></div>
+    <div><dt>Pushdown automaton, the rings</dt><dd><span id="pda"></span><small>New sections open rings; returns close them.</small></dd></div>
+    <div><dt>Linear-bounded automaton, the tape</dt><dd><span id="lba"></span><small>Checks if the last bar's halves match.</small></dd></div>
+    <div><dt>Turing machine, the field</dt><dd><span id="tm"></span><small>Every beat pays for more steps, on an endless grid.</small></dd></div>
+  </dl>
+  <div class="go">
+    <div class="pair"><button id="play">Play the demo</button><button id="open">Open a song</button></div><input id="file" type="file" accept="audio/*" hidden>
+    <button id="computer">Listen to this computer</button>
+    <button id="input">Listen to a mic or Bluetooth input</button>
+    <div id="deviceRow" hidden><label for="device">Audio input</label><select id="device"></select></div>
+    <button id="stop" hidden>Stop</button>
+    <label for="delay"><span>Hold the picture back for Bluetooth</span><output id="delayOut">0 ms</output></label>
+    <input id="delay" type="range" min="0" max="600" step="10" value="0">
+    <p id="limits" class="note" hidden>Listening to live audio needs the copy that runs on your own computer, in a desktop browser.</p>
+  </div>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

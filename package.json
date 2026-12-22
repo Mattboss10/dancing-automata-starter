@@ -1,0 +1,11 @@
+{
+  "name": "dancing-automata-starter",
+  "version": "0.1.0",
+  "description": "Four automata that react to audio. A starter kit for building your own visualizer.",
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes http-server@14.1.1 -a 127.0.0.1 -p 8080 -c-1",
+    "test": "node --test"
+  },
+  "license": "MIT"
+}
