@@ -21,10 +21,16 @@ export class Field {               // one pixel per grid cell, doubled in size a
   };
 }
 
+// Shared by the drawing and by find()
+const ringRadius = (R, depth) => R * (0.50 + depth * 0.042);
+const neuronsAt = (cx, cy, R) => DFA_TABLE.map((_, q) => { const a = -TAU / 4 + q / 5 * TAU; return [cx + Math.cos(a) * R * 0.32, cy + Math.sin(a) * R * 0.32]; });
+const bend = (p, q) => { const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2; return [mx + (q[1] - p[1]) * 0.18, my - (q[0] - p[0]) * 0.18]; };
+const along = (a, c, b, v) => { const m = 1 - v; return [0, 1].map(i => m * m * a[i] + 2 * m * v * c[i] + v * v * b[i]); };
+
 export class Painter {
   constructor(canvas) {
     this.canvas = canvas; this.g = canvas.getContext('2d');
-    this.ground = rgb(GROUNDS[0]); this.zoom = 6; this.calm = matchMedia('(prefers-reduced-motion: reduce)');
+    this.ground = rgb(GROUNDS[0]); this.zoom = 6; this.camera = [0.5, 0.5]; this.calm = matchMedia('(prefers-reduced-motion: reduce)');
     // Dendrites that lead nowhere; fixed so that each neuron keeps its shape.
     this.twigs = DFA_TABLE.map((_, q) => Array.from({ length: 9 }, (_, i) => ({ a: (i + 0.35 * Math.sin(q * 7 + i * 5)) / 9 * TAU, l: 1.35 + 0.4 * Math.abs(Math.sin(q * 3.1 + i * 2.3)) })));
   }
@@ -40,6 +46,7 @@ export class Painter {
     g.fillStyle = `rgb(${this.ground.map(Math.round)})`; g.fillRect(0, 0, w, h);
 
     const cx = panel + (w - panel) / 2, cy = h / 2, R = Math.min(w - panel, h) * 0.46;
+    this.at = { cx, cy, R };
     const layers = {
       tm: () => this.#field(s, cx, cy, R, dt), lba: () => this.#tape(s, cx, cy, R, now),
       pda: () => this.#stack(s, cx, cy, R, now), dfa: () => this.#neurons(s, cx, cy, R, now),
@@ -54,12 +61,35 @@ export class Painter {
     }
   }
 
+  // Which part of the picture is under a point? Uses the same measurements as the drawing.
+  find(s, x, y) {
+    const { cx, cy, R } = this.at, r = Math.hypot(x - cx, y - cy), z = this.zoom, ox = cx - this.camera[0] * z, oy = cy - this.camera[1] * z, slack = Math.max(8, R * 0.025);
+    const near = (px, py) => Math.hypot(x - px, y - py), pos = neuronsAt(cx, cy, R);
+    const q = pos.findIndex(p => near(...p) < R * 0.062 * 1.6);
+    if (q >= 0) return { part: 'neuron', detail: q };
+    if (near(ox + (s.ant.x + 0.5) * z, oy + (s.ant.y + 0.5) * z) < Math.max(12, z)) return { part: 'head' };
+    if (r > R * 0.975 && r < R * 1.04) return { part: 'dots' };
+    if (r > R * 0.83 && r <= R * 0.975) return { part: 'tape' };
+    if (s.rings.some(ring => !ring.died && Math.abs(r - ringRadius(R, ring.depth)) < slack)) return { part: 'ring' };
+    for (const [from, row] of DFA_TABLE.entries()) for (const to of new Set(Object.values(row))) {
+      if (to === from) continue;
+      const a = pos[from], b = pos[to], c = bend(a, b);
+      for (let v = 0; v <= 1; v += 0.05) if (near(...along(a, c, b, v)) < slack) return { part: 'link' };
+    }
+    return { part: r < R * 0.8 && s.ant.tape.has(`${Math.floor((x - ox) / z)},${Math.floor((y - oy) / z)}`) ? 'field' : 'ground' };
+  }
+
+  // The camera keeps the whole trail centred inside the tape, and zooms out as it grows.
   #field({ ant, field }, cx, cy, R, dt) {
-    const { g } = this, want = Math.max(1.2, Math.min(14, R * 1.3 / (ant.reach + 4)));
-    this.zoom += (want - this.zoom) * Math.min(1, dt * 1.5);
-    const z = this.zoom, n = field.size * z;
-    g.imageSmoothingEnabled = false; g.drawImage(field.c, cx - n / 2, cy - n / 2, n, n);
-    g.fillStyle = '#fff'; g.fillRect(cx + ant.x * z - 1, cy + ant.y * z - 1, Math.max(4, z), Math.max(4, z));
+    const { g } = this, [l, r, t, b] = ant.box, ease = Math.min(1, dt * 1.5);
+    const room = R * 0.8;
+    this.zoom += (Math.min(14, room * 2 / Math.hypot(r - l + 3, b - t + 3)) - this.zoom) * ease;
+    this.camera = [(l + r + 1) / 2, (t + b + 1) / 2].map((v, i) => this.camera[i] + (v - this.camera[i]) * ease);
+    const z = this.zoom, n = field.size * z, ox = cx - this.camera[0] * z, oy = cy - this.camera[1] * z;
+    g.save(); g.beginPath(); g.arc(cx, cy, room, 0, TAU); g.clip();
+    g.imageSmoothingEnabled = false; g.drawImage(field.c, ox - n / 2, oy - n / 2, n, n);
+    g.fillStyle = '#fff'; const h = Math.max(5, z); g.fillRect(ox + (ant.x + 0.5) * z - h / 2, oy + (ant.y + 0.5) * z - h / 2, h, h);
+    g.restore();
   }
 
   #tape({ lba, live, riffAt, sixteenth }, cx, cy, R, now) {
@@ -88,7 +118,7 @@ export class Painter {
     rings.forEach(ring => {
       const life = ease(Math.min(1, (now - ring.born) / 0.7)), gone = ring.died ? Math.min(1, (now - ring.died) / 0.7) : 0;
       if (gone >= 1) return;
-      const r = R * (0.50 + ring.depth * 0.042) * (0.6 + 0.4 * life) * (1 + 0.25 * gone);
+      const r = ringRadius(R, ring.depth) * (0.6 + 0.4 * life) * (1 + 0.25 * gone);
       g.globalAlpha = life * (1 - gone);
       const a = -TAU / 8 + ring.depth * 0.22, gap = 17 / r;
       g.beginPath(); g.arc(cx, cy, r, a + gap, a - gap + TAU); g.lineWidth = Math.max(2, R * 0.012); g.strokeStyle = '#fff'; g.stroke();
@@ -99,9 +129,8 @@ export class Painter {
   }
 
   #neurons({ dfa, fired, pulse, level }, cx, cy, R, now) {
-    const { g } = this, size = R * 0.062, ring = R * 0.32;
-    const pos = DFA_TABLE.map((_, q) => { const a = -TAU / 4 + q / 5 * TAU; return [cx + Math.cos(a) * ring, cy + Math.sin(a) * ring]; });
-    const bend = (p, q) => { const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2; return [mx + (q[1] - p[1]) * 0.18, my - (q[0] - p[0]) * 0.18]; };
+    const { g } = this, size = R * 0.062;
+    const pos = neuronsAt(cx, cy, R);
     g.lineCap = 'round';
     DFA_TABLE.forEach((row, q) => {
       for (const to of new Set(Object.values(row))) {
@@ -114,7 +143,7 @@ export class Painter {
     if (age < 1 && pulse.from !== pulse.to) {
       const a = pos[pulse.from], b = pos[pulse.to], c = bend(a, b), t = ease(Math.max(0, age));
       g.beginPath(); g.strokeStyle = HIT[pulse.symbol]; g.lineWidth = R * 0.022;
-      for (let u = Math.max(0, t - 0.35), i = 0; i <= 8; i++) { const v = u + (t - u) * i / 8, m = 1 - v; const x = m * m * a[0] + 2 * m * v * c[0] + v * v * b[0], y = m * m * a[1] + 2 * m * v * c[1] + v * v * b[1]; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+      for (let u = Math.max(0, t - 0.35), i = 0; i <= 8; i++) { const [x, y] = along(a, c, b, u + (t - u) * i / 8); i ? g.lineTo(x, y) : g.moveTo(x, y); }
       g.stroke();
     }
     pos.forEach(([x, y], q) => {

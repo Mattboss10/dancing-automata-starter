@@ -11,10 +11,11 @@ npm test
 |---|---|
 | `src/automata.js` | The four machines, with no audio or drawing attached |
 | `src/draw.js` | The picture: colours, neurons, rings, tape and field |
-| `src/audio.js` | Getting sound from a file, a shared tab or screen, or an input |
+| `src/audio.js` | Getting sound from a file or a microphone |
+| `src/explore.js`, `src/parts.js` | The click-to-explain cards and their text |
 | `src/listener.js` | A plain beat detector to replace with your own |
 
-Good first changes: the `GROUNDS` and `HIT` colours in `draw.js`, the rules in `TURMITE_RULES`, or a new transition table for the finite automaton.
+Good first changes: the `GROUNDS` and `HIT` colours in `draw.js`, the first rule in `TURMITE_RULES`, or a new transition table for the finite automaton.
 
 The detector here is deliberately simple. It has a fixed tempo and expects a clear drum track. The full Dancing automata project uses a different listener that is not included.
 

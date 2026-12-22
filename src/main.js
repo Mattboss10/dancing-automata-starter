@@ -1,7 +1,8 @@
-import { BeatDFA, SectionPDA, RiffLBA, Turmite, TURMITE_RULES } from './automata.js';
+import { BeatDFA, SectionPDA, RiffLBA, Turmite } from './automata.js';
 import { Listener } from './listener.js';
 import { AudioIn } from './audio.js';
 import { Painter, Field } from './draw.js';
+import { explore, clickable } from './explore.js';
 
 const $ = id => document.getElementById(id);
 const audio = new AudioIn(), painter = new Painter($('stage'));
@@ -37,7 +38,6 @@ const on = {
     popped.forEach(l => { s.rings.findLast(r => r.label === l && !r.died).died = now(); });
     s.rings = s.rings.filter(r => !r.died || now() - r.died < 1);
     s.label = label;
-    s.ant.rule = TURMITE_RULES[(label.charCodeAt(0) - 65) % TURMITE_RULES.length];
     const rehearsal = new RiffLBA(symbols); rehearsal.run();     // only to pace the real one over the bar
     s.lba = new RiffLBA(symbols); lbaRate = rehearsal.steps / (listener.beat * 4 * 0.8); lbaDebt = 0; s.riff = null;
   },
@@ -58,8 +58,9 @@ function frame() {
   const pay = Math.min(owed, Math.ceil(owed * dt * 8)); owed -= pay;
   for (let i = 0; i < pay; i++) s.ant.step(s.field.write);
 
-  painter.draw(s, t, dt, innerWidth > 860 ? document.querySelector('main').offsetWidth : 0);
+  painter.draw(s, t, dt, innerWidth > 860 ? document.querySelector('main').offsetWidth : 0, explore.focus);
   document.body.style.backgroundColor = `rgb(${painter.ground.map(Math.round)})`;
+  if (explore.part) explore.live(s);
   put('dfa', FOUND[s.dfa.state]);
   put('pda', s.pda.stack.length ? s.pda.stack.join(' ') : 'Empty');
   put('lba', !s.lba ? 'Waiting for a full bar' : s.lba.result === null ? 'Checking the last bar' : s.riff ? 'The riff repeats' : 'The two halves differ');
@@ -70,13 +71,12 @@ function frame() {
 
 function say(text) { put('status', text); }
 const PREVIEW = 'Showing the demo song with the sound off.';
-function stopped(why) { audio.stop(); reset(); $('stop').hidden = true; say(`${why} ${PREVIEW}`); }
+function stopped(why) { audio.stop(); reset(); $('stop').disabled = true; say(`${why} ${PREVIEW}`); }
 async function start(text, begin) {
-  try { await begin(); reset(); $('stop').hidden = false; say(text); }
+  try { await begin(); reset(); $('stop').disabled = false; say(text); }
   catch (e) {
     if (audio.kind === 'muted') reset();
-    say(e.message === 'no-audio' ? 'That share had no sound in it. Try again and turn on “Also share audio” in the browser’s window.'
-      : e.name === 'NotAllowedError' ? 'The browser blocked that, or it was cancelled. Allow it for this page and try again.'
+    say(e.name === 'NotAllowedError' ? 'The browser blocked that, or it was cancelled. Allow it for this page and try again.'
       : e.name === 'NotFoundError' ? 'No audio input was found. Connect one and try again.'
       : `That could not be played: ${e.message}`);
   }
@@ -88,7 +88,6 @@ const openFile = f => f && start(`Playing ${f.name}.`, () => audio.playFile(f, (
 $('file').onchange = e => { openFile(e.target.files[0]); e.target.value = ''; };
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); openFile(e.dataTransfer.files[0]); });
-$('computer').onclick = () => start('Listening to this computer.', () => audio.captureComputer(() => stopped('Sharing stopped.')));
 async function useInput(id) {
   await start('Listening to the audio input.', () => audio.captureInput(id, () => stopped('The input was disconnected.')));
   if (audio.kind !== 'capture') return;
@@ -102,9 +101,9 @@ $('stop').onclick = () => stopped('Stopped.');
 $('delay').oninput = e => { audio.extra = e.target.value / 1000; audio.sync(); put('delayOut', `${e.target.value} ms`); };
 
 const allowed = f => (document.featurePolicy?.allowsFeature(f) ?? window.self === window.top);
-const canShare = !!navigator.mediaDevices?.getDisplayMedia && allowed('display-capture');
 const canInput = !!navigator.mediaDevices?.getUserMedia && allowed('microphone');
-$('computer').disabled = !canShare; $('input').disabled = !canInput;
-$('limits').hidden = canShare && canInput;
+$('input').disabled = !canInput;
+$('limits').hidden = canInput;
 
 reset(); say(PREVIEW); requestAnimationFrame(frame);
+clickable($('stage'), (x, y) => painter.find(s, x, y));
