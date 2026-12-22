@@ -26,3 +26,7 @@ The detector here is deliberately simple. It has a fixed tempo and expects a cle
 Made by [Matthew Cohen](https://github.com/Mattboss10), from an idea in his article [{You} Computed](https://medium.com/@matthewcohen115/you-computed-000681c4bf7c).
 
 MIT licence: use it in anything, and keep the copyright notice.
+
+## How it was made
+
+The idea and direction are mine, from my article. I built the code with an AI assistant. No AI model runs in the project itself.
