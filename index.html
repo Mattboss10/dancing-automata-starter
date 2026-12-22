@@ -27,13 +27,29 @@ button:hover:not(:disabled){background:#fff3}
 #play:hover{background:#ffd02e;border-color:#ffd02e}
 button:disabled{opacity:.6;border-style:dashed;cursor:not-allowed}
 :focus-visible{outline:3px solid #ffd02e;outline-offset:2px}
-label{display:flex;justify-content:space-between;font-size:14px}
+label,output{font-size:14px}
+.row{display:flex;gap:14px;align-items:baseline}
+.row output{margin-left:auto}
 input[type=range]{width:100%;height:32px;margin:0;accent-color:#fff}
 .note{font-size:14px}
 a{color:#fff;text-underline-offset:3px}
 a:hover{color:#ffd02e}
-.by{font-size:14px;margin-top:4px}
+.by,.hint{font-size:14px;margin-top:4px}
 .by a{white-space:nowrap}
+.what{all:unset;cursor:pointer;font-size:14px;text-decoration:underline dotted;text-underline-offset:3px;min-height:24px}
+.what:hover{color:#ffd02e}
+h1 .what{font:inherit;text-decoration:none}
+#stage{cursor:pointer}
+.main{display:grid;grid-template-columns:1.75fr 1fr;gap:8px}
+#card h2{font:600 28px/1.1 var(--serif);margin:0 0 4px}
+#card h2:focus{outline:none}
+#card h3{font:600 14px/1.4 "Instrument Sans",system-ui,sans-serif;margin:10px 0 0;color:#ffd02e}
+#card p{font-size:15px;line-height:1.42}
+#cardLive{font:500 18px/1.3 var(--serif)!important;min-height:1.3em}
+#cardLinks{display:flex;flex-wrap:wrap;gap:0 18px}
+#cardLinks a{padding:8px 0}
+.turn{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.turn button{text-align:center;padding:10px 6px}
 [hidden]{display:none!important}
 @media(max-width:860px){
 #stage{position:relative;height:min(100vw,62vh)}
@@ -46,25 +62,34 @@ h1{font-size:34px}
 <canvas id="stage" role="img" aria-label="Four nested machines moving to the music. The panel describes what each one is doing."></canvas>
 <main>
   <header>
-    <h1>Dancing automata</h1>
+    <h1><button class="what" data-part="about">Dancing automata</button></h1>
     <p id="status" role="status"></p>
-    <p class="by">Built from <a href="https://github.com/Mattboss10">Dancing automata by Matthew Cohen</a></p>
+    <p class="by">A passion project by <a href="https://github.com/Mattboss10">Matthew Cohen</a></p>
+    <p class="hint">Click anything in the picture to see what it is.</p>
   </header>
-  <dl>
-    <div><dt>Finite automaton, the neurons</dt><dd><span id="dfa"></span><small>One step per kick, snare or hat. <span id="bpm"></span></small></dd></div>
-    <div><dt>Pushdown automaton, the rings</dt><dd><span id="pda"></span><small>New sections open rings; returns close them.</small></dd></div>
-    <div><dt>Linear-bounded automaton, the tape</dt><dd><span id="lba"></span><small>Checks if the last bar's halves match.</small></dd></div>
-    <div><dt>Turing machine, the field</dt><dd><span id="tm"></span><small>Every beat pays for more steps, on an endless grid.</small></dd></div>
+  <section id="card" hidden aria-labelledby="cardName">
+    <h2 id="cardName" tabindex="-1"></h2>
+    <p id="cardLive"></p>
+    <h3>What it is</h3><p id="card-is"></p>
+    <h3>What it represents</h3><p id="card-means"></p>
+    <h3>How it was made</h3><p id="card-made"></p>
+    <div id="cardLinks"></div>
+    <div class="turn"><button id="cardBack">Back</button><button id="cardNext">Next</button><button id="cardClose">Close</button></div>
+  </section>
+  <dl id="readout">
+    <div><dt><button class="what" data-part="neuron">Finite automaton, the neurons</button></dt><dd><span id="dfa"></span><small>One step per kick, snare or hat. <span id="bpm"></span></small></dd></div>
+    <div><dt><button class="what" data-part="ring">Pushdown automaton, the rings</button></dt><dd><span id="pda"></span><small>New sections open rings; returns close them.</small></dd></div>
+    <div><dt><button class="what" data-part="tape">Linear-bounded automaton, the tape</button></dt><dd><span id="lba"></span><small>Checks if the last bar's halves match.</small></dd></div>
+    <div><dt><button class="what" data-part="field">Turing machine, the maze</button></dt><dd><span id="tm"></span><small>Its trail is the song so far. Beats make it grow.</small></dd></div>
   </dl>
   <div class="go">
-    <div class="pair"><button id="play">Play the demo</button><button id="open">Open a song</button></div><input id="file" type="file" accept="audio/*" hidden>
-    <button id="computer">Listen to this computer</button>
-    <button id="input">Listen to a mic or Bluetooth input</button>
+    <div class="main"><button id="play">Play the demo</button><button id="stop" disabled>Stop</button></div>
+    <button id="open">Open a song</button><input id="file" type="file" accept="audio/*" hidden>
+    <button id="input">Listen with the microphone</button>
     <div id="deviceRow" hidden><label for="device">Audio input</label><select id="device"></select></div>
-    <button id="stop" hidden>Stop</button>
-    <label for="delay"><span>Hold the picture back for Bluetooth</span><output id="delayOut">0 ms</output></label>
+    <div class="row"><label for="delay">Bluetooth delay</label><button class="what" data-part="delay">What is this?</button><output id="delayOut" for="delay">0 ms</output></div>
     <input id="delay" type="range" min="0" max="600" step="10" value="0">
-    <p id="limits" class="note" hidden>Listening to live audio needs the copy that runs on your own computer, in a desktop browser.</p>
+    <p id="limits" class="note" hidden>The microphone is blocked on this page.</p>
   </div>
 </main>
 <script type="module" src="src/main.js"></script>

@@ -53,15 +53,6 @@ export class AudioIn {
     this.node.connect(this.delay); this.node.connect(this.ctx.destination);
     await this.el.play();
   }
-  // What this computer is playing, taken before it is sent to the headphones.
-  async captureComputer(onEnd) {
-    const stream = await navigator.mediaDevices.getDisplayMedia({
-      video: true, systemAudio: 'include',
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false },
-    });
-    if (!stream.getAudioTracks().length) { stream.getTracks().forEach(t => t.stop()); throw new Error('no-audio'); }
-    await this.#listenTo(stream, onEnd);
-  }
   async captureInput(deviceId, onEnd) {
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: { ...(deviceId && { deviceId: { exact: deviceId } }), echoCancellation: false, noiseSuppression: false, autoGainControl: false },

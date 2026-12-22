@@ -107,7 +107,8 @@ const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
 export class Turmite {
   constructor(rule = TURMITE_RULES[0]) {
     this.rule = rule; this.tape = new Map();
-    this.x = 0; this.y = 0; this.dir = 0; this.steps = 0; this.reach = 1;
+    this.x = 0; this.y = 0; this.dir = 0; this.steps = 0;
+    this.box = [0, 0, 0, 0];       // left, right, top, bottom of everything written
   }
   step(onWrite) {
     const key = this.x + ',' + this.y;
@@ -115,9 +116,11 @@ export class Turmite {
     const next = (colour + 1) % this.rule.length;
     this.tape.set(key, next);
     onWrite?.(this.x, this.y, next);
+    const b = this.box;
+    if (this.x < b[0]) b[0] = this.x; else if (this.x > b[1]) b[1] = this.x;
+    if (this.y < b[2]) b[2] = this.y; else if (this.y > b[3]) b[3] = this.y;
     this.dir = (this.dir + (this.rule[colour] === 'R' ? 1 : 3)) % 4;
     this.x += DX[this.dir]; this.y += DY[this.dir];
-    this.reach = Math.max(this.reach, Math.abs(this.x), Math.abs(this.y));
     this.steps++;
   }
 }
