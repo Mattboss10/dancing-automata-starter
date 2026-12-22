@@ -1,5 +1,7 @@
 # Dancing automata: starter kit
 
+**[▶ Open the live demo](https://mattboss10.github.io/dancing-automata-starter/)**
+
 Four machines from automata theory, driven by sound and drawn on a canvas. Take any part and build your own visualizer.
 
 ```sh
