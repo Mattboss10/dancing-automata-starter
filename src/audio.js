@@ -1,73 +1,59 @@
-// Every way in. Each source ends up as: samples -> delay -> analyser.
-// The delay holds the picture back until Bluetooth headphones have caught up.
+// Every way in. A song is held in memory, so it has a position and can jump.
+// The microphone is live: input -> delay -> analyser, read as it arrives.
 import { WINDOW } from './listener.js';
-import { makeDemo } from './demo.js';
 
 export class AudioIn {
-  constructor() { this.ctx = null; this.kind = 'muted'; this.extra = 0; this.demo = makeDemo(); this.buf = new Float32Array(WINDOW); this.t0 = performance.now() / 1000; }
+  constructor() { this.ctx = null; this.kind = 'none'; this.extra = 0; this.buf = new Float32Array(WINDOW); }
 
-  get rate() { return this.ctx && this.kind !== 'muted' ? this.ctx.sampleRate : this.demo.rate; }
-  get time() { return this.kind === 'muted' ? performance.now() / 1000 - this.t0 : this.ctx.currentTime; }
+  // Ask the browser for sound while the click still counts as permission.
+  wake() { this.ctx ??= new AudioContext({ latencyHint: 'interactive' }); return this.ctx.resume(); }
 
-  // Latest window of sound. While muted, the demo song is read without being played.
-  read() {
-    if (this.kind !== 'muted') { this.analyser.getFloatTimeDomainData(this.buf); return this.buf; }
-    const { samples, rate } = this.demo, end = Math.round(this.time * rate);
-    for (let i = 0; i < WINDOW; i++) { const j = end - WINDOW + i; this.buf[i] = j < 0 ? 0 : samples[j % samples.length]; }
-    return this.buf;
-  }
-
-  // Hold the sound where it is, and carry on from the same place.
-  pause() { this.heldAt = performance.now() / 1000; if (this.kind !== 'muted') { this.el?.pause(); this.ctx.suspend(); } }
-  resume() { if (this.kind === 'muted') this.t0 += performance.now() / 1000 - this.heldAt; else { this.ctx.resume(); this.el?.play(); } }
-
-  async #open(kind) {
-    this.ctx ??= new AudioContext({ latencyHint: 'interactive' });
-    await this.ctx.resume();
+  /* ---- Songs ---- */
+  // track is { samples, rate, buffer? }. A muted track runs on the clock and makes no sound.
+  load(track, { muted = false, loop = false, onEnd = null } = {}) {
     this.stop();
-    this.delay = new DelayNode(this.ctx, { maxDelayTime: 2 });
-    this.analyser = new AnalyserNode(this.ctx, { fftSize: WINDOW });
-    this.delay.connect(this.analyser);
-    this.kind = kind; this.sync();
+    Object.assign(this, { kind: 'song', track, muted, loop, onEnd, length: track.samples.length / track.rate, at: 0, playing: false });
+    if (!muted && !track.buffer) { track.buffer = this.ctx.createBuffer(1, track.samples.length, track.rate); track.buffer.copyToChannel(track.samples, 0); }
   }
-  // Songs played by this page also know the device's own output delay, where the browser reports it.
-  sync() {
-    if (!this.delay) return;
-    const own = this.kind === 'play' ? this.ctx.outputLatency || 0 : 0;
-    this.delay.delayTime.value = Math.min(1.9, own + this.extra);
+  get clock() { return this.muted ? performance.now() / 1000 : this.ctx.currentTime; }
+  // Where the song is, and where it is by the time it reaches the ear.
+  get position() { const p = this.playing ? this.at + this.clock - this.since : this.at; return this.loop ? p % this.length : Math.min(p, this.length); }
+  get heard() { return Math.max(0, this.position - this.extra - (this.muted || !this.playing ? 0 : this.ctx.outputLatency || 0)); }
+  play() {
+    if (this.kind !== 'song' || this.playing) return;
+    this.since = this.clock; this.playing = true;
+    if (this.muted) return;
+    this.ctx.resume();
+    this.node = new AudioBufferSourceNode(this.ctx, { buffer: this.track.buffer, loop: this.loop });
+    this.node.onended = () => { this.playing = false; this.at = this.length; this.onEnd?.(); };
+    this.node.connect(this.ctx.destination); this.node.start(0, this.at);
   }
+  #silence() { if (this.node) { this.node.onended = null; try { this.node.stop?.(); } catch { /* not started */ } this.node.disconnect(); this.node = null; } }
+  seek(t) { const was = this.playing; this.pause(); this.at = Math.max(0, Math.min(t, this.length - 0.05)); if (was) this.play(); }
+
+  pause() {
+    if (this.kind === 'mic') return this.ctx.suspend();
+    if (!this.playing) return;
+    this.at = this.position; this.playing = false; this.#silence();
+  }
+  resume() { if (this.kind === 'mic') this.ctx.resume(); else this.play(); }
   stop() {
-    this.node?.disconnect(); try { this.node?.stop?.(); } catch { /* not started */ }
-    this.stream?.getTracks().forEach(t => t.stop());
-    this.el?.pause(); if (this.url) URL.revokeObjectURL(this.url);
-    this.node = this.stream = this.el = this.url = null; this.kind = 'muted'; this.t0 = performance.now() / 1000;
+    this.#silence(); this.stream?.getTracks().forEach(t => t.stop());
+    this.stream = null; this.kind = 'none'; this.playing = false;
   }
 
-  async playDemo() {
-    await this.#open('play');
-    const b = this.ctx.createBuffer(1, this.demo.samples.length, this.demo.rate);
-    b.copyToChannel(this.demo.samples, 0);
-    this.node = new AudioBufferSourceNode(this.ctx, { buffer: b, loop: true });
-    this.node.connect(this.delay); this.node.connect(this.ctx.destination); this.node.start();
-  }
-  async playFile(file, onEnd) {
-    await this.#open('play');
-    this.url = URL.createObjectURL(file); this.el = new Audio(this.url); this.el.onended = onEnd;
-    this.node = this.ctx.createMediaElementSource(this.el);
-    this.node.connect(this.delay); this.node.connect(this.ctx.destination);
-    await this.el.play();
-  }
-  async captureInput(deviceId, onEnd) {
+  /* ---- Microphone ---- */
+  async listen(deviceId, onEnd) {
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: { ...(deviceId && { deviceId: { exact: deviceId } }), echoCancellation: false, noiseSuppression: false, autoGainControl: false },
     });
-    await this.#listenTo(stream, onEnd);
+    await this.wake(); this.stop();
+    this.kind = 'mic'; this.stream = stream; stream.getAudioTracks()[0].onended = onEnd;
+    this.delay = new DelayNode(this.ctx, { maxDelayTime: 2, delayTime: this.extra });
+    this.analyser = new AnalyserNode(this.ctx, { fftSize: WINDOW });
+    this.node = this.ctx.createMediaStreamSource(stream);
+    this.node.connect(this.delay).connect(this.analyser);             // never to the speakers: it is already audible
   }
+  read() { this.analyser.getFloatTimeDomainData(this.buf); return this.buf; }
   async inputs() { return (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId); }
-  async #listenTo(stream, onEnd) {
-    await this.#open('capture');
-    this.stream = stream; stream.getAudioTracks()[0].onended = onEnd;
-    this.node = this.ctx.createMediaStreamSource(new MediaStream(stream.getAudioTracks()));
-    this.node.connect(this.delay);          // never to the speakers: it is already audible
-  }
 }

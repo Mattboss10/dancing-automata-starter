@@ -13,7 +13,8 @@ npm test
 |---|---|
 | `src/automata.js` | The four machines, with no audio or drawing attached |
 | `src/draw.js` | The picture: colours, neurons, rings, tape and field |
-| `src/audio.js` | Getting sound from a file or a microphone |
+| `src/audio.js` | Playing a song, or reading a microphone |
+| `src/ahead.js`, `src/track.js` | Listening ahead through a song, and the track bar with its slider |
 | `src/explore.js`, `src/parts.js` | The click-to-explain cards and their text |
 | `src/steps.js`, `src/chart.js`, `src/advanced.js` | The Advanced view: diagrams, rule tables and stepping |
 | `src/neurons.js`, `src/netview.js` | The finite automaton rebuilt from 25 McCulloch-Pitts neurons |
