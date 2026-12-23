@@ -86,9 +86,10 @@ export const advanced = {
   get open() { return location.hash === '#advanced'; },
   get frozen() { return mode !== 'live'; },
   connect(h) { hooks = h; },
+  thaw() { if (mode !== 'live') setMode('live'); },
   reset() { net.clear(); net.brain = new NeuronNet(); net.agreed = net.compared = 0; dfa.clear(); pda.clear(); stack = []; lba.load(EXAMPLE); lba.live = false; tm.ant = new Turmite(); tm.now = null; mode = 'live'; shown = ''; },
   beat(move) { dfa.add(dfaStep(move)); net.hear(move); },
-  bar(symbols, label) { const steps = pdaSteps(stack, label); stack = steps.at(-1).stack; pda.add(...steps); lba.load(symbols); lba.live = true; },
+  bar(symbols, label, last = true) { const steps = pdaSteps(stack, label); stack = steps.at(-1).stack; pda.add(...steps); if (last) { lba.load(symbols); lba.live = true; } },
   frame(s, dt) {
     if (!this.open) return;
     if (mode === 'live') {

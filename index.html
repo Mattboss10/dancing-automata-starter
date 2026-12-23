@@ -40,6 +40,16 @@ a:hover{color:#ffd02e}
 .what:hover{color:#ffd02e}
 h1 .what{font:inherit;text-decoration:none}
 #stage{cursor:pointer}
+#track{position:fixed;left:var(--panel,0);right:0;bottom:0;z-index:3;display:flex;align-items:center;gap:16px;padding:10px 24px 14px;background:#0000004d}
+.advanced #track{left:0;background:#14143a}
+#trackPlay{width:78px;text-align:center;flex:none}
+#trackTime{font:500 19px/1 var(--serif);flex:none;min-width:6.2em;font-variant-numeric:tabular-nums}
+.wave{position:relative;flex:1;height:66px}
+#trackWave{width:100%;height:100%;display:block}
+#trackSeek{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;appearance:none;-webkit-appearance:none}
+#trackSeek::-webkit-slider-thumb{-webkit-appearance:none;width:2px;height:66px}
+#trackSeek::-moz-range-thumb{width:2px;height:66px;border:0}
+.wave:has(:focus-visible){outline:3px solid #ffd02e;outline-offset:3px}
 .main{display:grid;grid-template-columns:1.75fr 1fr;gap:8px}
 #card h2{font:600 28px/1.1 var(--serif);margin:0 0 4px}
 #card h2:focus{outline:none}
@@ -53,6 +63,10 @@ h1 .what{font:inherit;text-decoration:none}
 [hidden]{display:none!important}
 @media(max-width:860px){
 #stage{position:relative;height:min(100vw,62vh)}
+body{padding-bottom:96px}
+#track{padding:8px 12px 10px;gap:10px;background:#14143a}
+#trackPlay{width:70px;padding:10px 4px}
+#trackTime{font-size:15px}
 main{width:auto;min-height:0;padding:20px}
 h1{font-size:34px}
 }
@@ -60,6 +74,11 @@ h1{font-size:34px}
 </head>
 <body>
 <canvas id="stage" role="img" aria-label="Four nested machines moving to the music. The panel describes what each one is doing."></canvas>
+<section id="track" aria-label="Song position" hidden>
+  <button id="trackPlay">Pause</button>
+  <div class="wave"><canvas id="trackWave"></canvas><input id="trackSeek" type="range" min="0" max="1" value="0" aria-label="Position in the song"></div>
+  <output id="trackTime">0:00 / 0:00</output>
+</section>
 <main>
   <header>
     <h1><button class="what" data-part="about">Dancing automata</button></h1>
@@ -95,7 +114,7 @@ h1{font-size:34px}
   </div>
 </main>
 <style>
-#advanced{display:none;position:relative;background:inherit;min-height:100vh;padding:22px 32px 48px}
+#advanced{display:none;position:relative;background:inherit;min-height:100vh;padding:22px 32px 120px}
 .advanced #advanced{display:block}
 .advanced main,.advanced #about{display:none!important}
 .advanced #stage{position:fixed!important;visibility:hidden}

@@ -36,7 +36,8 @@ export class Painter {
   }
 
   // focus: 'dfa', 'pda', 'lba' or 'tm' to bring one machine forward, or null.
-  draw(s, now, dt, panel = 0, focus = null) {
+  // boot runs from 0 to 1 while a song is being loaded and the instrument assembles itself.
+  draw(s, now, dt, { panel = 0, bottom = 0, focus = null, boot = 1 } = {}) {
     const { g, canvas } = this, dpr = Math.min(2, devicePixelRatio || 1);
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
@@ -45,8 +46,9 @@ export class Painter {
     this.ground = this.ground.map((v, i) => v + (target[i] - v) * Math.min(1, dt * 2.5));
     g.fillStyle = `rgb(${this.ground.map(Math.round)})`; g.fillRect(0, 0, w, h);
 
-    const cx = panel + (w - panel) / 2, cy = h / 2, R = Math.min(w - panel, h) * 0.46;
+    const cx = panel + (w - panel) / 2, cy = (h - bottom) / 2, R = Math.min(w - panel, h - bottom) * 0.46;
     this.at = { cx, cy, R };
+    if (boot < 1) return this.#assemble(boot, cx, cy, R);
     const layers = {
       tm: () => this.#field(s, cx, cy, R, dt), lba: () => this.#tape(s, cx, cy, R, now),
       pda: () => this.#stack(s, cx, cy, R, now), dfa: () => this.#neurons(s, cx, cy, R, now),
@@ -77,6 +79,23 @@ export class Painter {
       for (let v = 0; v <= 1; v += 0.05) if (near(...along(a, c, b, v)) < slack) return { part: 'link' };
     }
     return { part: r < R * 0.8 && s.ant.tape.has(`${Math.floor((x - ox) / z)},${Math.floor((y - oy) / z)}`) ? 'field' : 'ground' };
+  }
+
+  // Tape cells slide in one after another, then the neurons switch on and their links are drawn.
+  #assemble(boot, cx, cy, R) {
+    const { g } = this, part = (from, to) => ease(Math.max(0, Math.min(1, (boot - from) / (to - from))));
+    g.lineCap = 'butt';
+    for (let i = 0; i < 16; i++) {
+      const k = part(i / 16 * 0.6, i / 16 * 0.6 + 0.16); if (!k) continue;
+      const a = -TAU / 4 + (i + 0.5) / 16 * TAU, half = TAU / 32 - 0.02;
+      g.globalAlpha = k; g.beginPath(); g.arc(cx, cy, R * (0.9 + 0.35 * (1 - k)), a - half, a + half);
+      g.lineWidth = R * 0.105; g.strokeStyle = k < 1 ? '#ffffffd0' : '#00000038'; g.stroke();
+    }
+    const pos = neuronsAt(cx, cy, R);
+    g.lineCap = 'round'; g.lineWidth = Math.max(1.2, R * 0.005); g.strokeStyle = '#ffffff90';
+    DFA_TABLE.forEach((row, q) => { for (const to of new Set(Object.values(row))) { const k = part(0.7, 1); if (to === q || !k) continue; const c = bend(pos[q], pos[to]); g.globalAlpha = 1; g.beginPath(); g.moveTo(...pos[q]); for (let v = 0.1; v <= k + 1e-6; v += 0.1) g.lineTo(...along(pos[q], c, pos[to], v)); g.stroke(); } });
+    pos.forEach(([x, y], q) => { const k = part(0.35 + q * 0.08, 0.5 + q * 0.08); if (!k) return; g.globalAlpha = k; g.beginPath(); g.arc(x, y, R * 0.062 * (2 - k), 0, TAU); g.fillStyle = `rgb(${this.ground.map(v => Math.round(v * 0.72))})`; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); });
+    g.globalAlpha = 1;
   }
 
   // The camera keeps the whole trail centred inside the tape, and zooms out as it grows.
