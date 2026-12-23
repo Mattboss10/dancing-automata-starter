@@ -2,7 +2,7 @@
 export const PARTS = {
   neuron: { name: 'A neuron', focus: 'dfa',
     is: 'One state of a finite automaton. Exactly one of the five is active at a time, shown in white.',
-    means: 'The idea the project began with: listening to music and picturing states firing in the mind. q₄, with the double ring, means a kick-snare-kick-snare beat has locked in.',
+    means: 'The idea the project began with: listening to music and picturing states firing in the mind. q₄, with the double ring, means a kick-snare-kick-snare beat has locked in. These are states drawn as neurons; Advanced also runs the same machine on real threshold neurons.',
     made: 'Drawn in code: a circle with nine branches that stretch when it fires. The fill shows what fired it: yellow for a kick, pink for a snare, blue for a hat.' },
   link: { name: 'The connections', focus: 'dfa',
     is: 'The moves the automaton is allowed to make between states.',

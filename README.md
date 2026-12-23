@@ -16,6 +16,7 @@ npm test
 | `src/audio.js` | Getting sound from a file or a microphone |
 | `src/explore.js`, `src/parts.js` | The click-to-explain cards and their text |
 | `src/steps.js`, `src/chart.js`, `src/advanced.js` | The Advanced view: diagrams, rule tables and stepping |
+| `src/neurons.js`, `src/netview.js` | The finite automaton rebuilt from 25 McCulloch-Pitts neurons |
 | `src/listener.js` | Finding the beats, tempo and sections; easy to replace with your own |
 
 Good first changes: the `GROUNDS` and `HIT` colours in `draw.js`, the first rule in `TURMITE_RULES`, or a new transition table for the finite automaton.

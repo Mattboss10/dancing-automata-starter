@@ -121,6 +121,14 @@ h1{font-size:34px}
 .node.on ellipse{fill:#fff}.node.on .inner{fill:none;stroke:#14143a}.node.on text{fill:#14143a}
 .on-edge{fill:#fff;font:600 14px "Instrument Sans",system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#14143a;stroke-width:5px;stroke-linejoin:round}
 .on-edge.on{fill:#ffd02e}
+.wire{fill:none;stroke:#fff;stroke-opacity:.35;stroke-width:1.5}
+.wire.faint{stroke-opacity:.16}
+.wire.on{stroke:#ffd02e;stroke-opacity:1;stroke-width:4}
+.unit circle,.unit rect{fill:#14143a;stroke:#fff;stroke-width:1.8}
+.unit text{fill:#fff;font:500 17px var(--serif);text-anchor:middle;dominant-baseline:central}
+.unit.on circle,.unit.on rect{fill:#ffd02e}
+.unit.on text{fill:#14143a;font-weight:600}
+#advChart .note{fill:#fff;font:400 14px "Instrument Sans",system-ui,sans-serif;text-anchor:middle}
 .scroll{overflow-x:auto}
 .rules{grid-column:1/-1}
 .side .chart{grid-row:span 2}
@@ -155,7 +163,7 @@ h1{font-size:34px}
   <a href="#listen">Back to the picture</a>
   <h2 id="advTitle" tabindex="-1">Inside the machines</h2>
   <p id="advAbout"></p>
-  <div id="advTabs" role="group" aria-label="Machine"><button data-m="dfa">Finite</button><button data-m="pda">Pushdown</button><button data-m="lba">Linear-bounded</button><button data-m="tm">Turing</button></div>
+  <div id="advTabs" role="group" aria-label="Machine"><button data-m="dfa">Finite</button><button data-m="pda">Pushdown</button><button data-m="lba">Linear-bounded</button><button data-m="tm">Turing</button><button data-m="net">Real neurons</button></div>
   <div class="drive">
     <button id="advLive">Pause</button><button id="advBack">Step back</button><button id="advStep">Step</button><button id="advRestart">Start over</button><button id="advSlow">Play slowly</button>
     <div class="pace"><label for="advSpeed">Speed</label><input id="advSpeed" type="range" min="0.5" max="12" step="0.5" value="2"><output id="advSpeedOut" for="advSpeed"></output></div>
