@@ -3,6 +3,7 @@ import { Listener } from './listener.js';
 import { AudioIn } from './audio.js';
 import { Painter, Field } from './draw.js';
 import { explore, clickable } from './explore.js';
+import { advanced } from './advanced.js';
 
 const $ = id => document.getElementById(id);
 const audio = new AudioIn(), painter = new Painter($('stage'));
@@ -17,7 +18,7 @@ function reset() {
     fired: Array.from({ length: 5 }, () => ({ at: never, symbol: '.' })), pulse: { at: never, from: 0, to: 0, symbol: '.' },
     rings: [], live: [], sixteenth: -1, riffAt: never, label: null, level: 0, riff: null,
   };
-  owed = lbaRate = lbaDebt = 0;
+  owed = lbaRate = lbaDebt = 0; advanced.reset();
   listener = new Listener(audio.rate, (type, e) => on[type](e));
 }
 
@@ -26,14 +27,14 @@ const on = {
   beat({ symbol }) {
     const move = s.dfa.step(symbol);
     s.pulse = { ...move, at: now() }; s.fired[move.to] = { at: now(), symbol };
-    owed += STEPS[symbol];
+    owed += STEPS[symbol]; advanced.beat(move);
   },
   step({ symbol, index }) {
     if (index === 0) s.live = [];
     s.live[index] = symbol; s.sixteenth = index;
   },
   bar({ symbols, label }) {
-    const { op, popped } = s.pda.step(label);
+    const { op, popped } = s.pda.step(label); advanced.bar(symbols, label);
     if (op === 'push') s.rings.push({ label, depth: s.pda.stack.length - 1, born: now(), died: 0 });
     popped.forEach(l => { s.rings.findLast(r => r.label === l && !r.died).died = now(); });
     s.rings = s.rings.filter(r => !r.died || now() - r.died < 1);
@@ -47,6 +48,7 @@ const put = (id, text) => { if ($(id).textContent !== text) $(id).textContent = 
 let last = now(), nextSync = 0;
 function frame() {
   const t = now(), dt = Math.min(0.1, t - last); last = t;
+  if (advanced.frozen) { advanced.frame(s, dt); requestAnimationFrame(frame); return; }     // stepping by hand
   listener.process(audio.read(), audio.time);
   s.level = listener.level.K;
   if (t > nextSync) { nextSync = t + 1; audio.sync(); }
@@ -60,6 +62,7 @@ function frame() {
 
   painter.draw(s, t, dt, innerWidth > 860 ? document.querySelector('main').offsetWidth : 0, explore.focus);
   document.body.style.backgroundColor = `rgb(${painter.ground.map(Math.round)})`;
+  advanced.frame(s, dt);
   if (explore.part) explore.live(s);
   put('dfa', FOUND[s.dfa.state]);
   put('pda', s.pda.stack.length ? s.pda.stack.join(' ') : 'Empty');
@@ -106,4 +109,5 @@ $('input').disabled = !canInput;
 $('limits').hidden = canInput;
 
 reset(); say(PREVIEW); requestAnimationFrame(frame);
+advanced.connect({ pause: () => audio.pause(), resume: () => audio.resume() });
 clickable($('stage'), (x, y) => painter.find(s, x, y));

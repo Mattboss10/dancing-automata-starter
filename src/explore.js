@@ -11,6 +11,7 @@ function show(part, detail = null) {
   $('cardName').textContent = p.name;
   for (const k of ['is', 'means', 'made']) $('card-' + k).textContent = p[k];
   $('cardLinks').replaceChildren(...(p.links ?? []).map(([text, href]) => Object.assign(document.createElement('a'), { textContent: text, href })));
+  $('cardAdvanced').hidden = !p.focus; $('cardAdvanced').dataset.adv = p.focus ?? '';
   $('card').hidden = false; $('readout').hidden = true;
   $('cardName').focus({ preventScroll: true });
   if (innerWidth <= 860) $('card').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });

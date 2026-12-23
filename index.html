@@ -66,6 +66,7 @@ h1{font-size:34px}
     <p id="status" role="status"></p>
     <p class="by">A passion project by <a href="https://github.com/Mattboss10">Matthew Cohen</a></p>
     <p class="hint">Click anything in the picture to see what it is.</p>
+    <p class="hint"><a href="#advanced" data-adv="">Advanced: step through the state machines</a></p>
   </header>
   <section id="card" hidden aria-labelledby="cardName">
     <h2 id="cardName" tabindex="-1"></h2>
@@ -74,6 +75,7 @@ h1{font-size:34px}
     <h3>What it represents</h3><p id="card-means"></p>
     <h3>How it was made</h3><p id="card-made"></p>
     <div id="cardLinks"></div>
+    <a id="cardAdvanced" href="#advanced" data-adv="">See its diagram and rules</a>
     <div class="turn"><button id="cardBack">Back</button><button id="cardNext">Next</button><button id="cardClose">Close</button></div>
   </section>
   <dl id="readout">
@@ -92,6 +94,79 @@ h1{font-size:34px}
     <p id="limits" class="note" hidden>The microphone is blocked on this page.</p>
   </div>
 </main>
+<style>
+#advanced{display:none;position:relative;background:inherit;min-height:100vh;padding:22px 32px 48px}
+.advanced #advanced{display:block}
+.advanced main,.advanced #about{display:none!important}
+.advanced #stage{position:fixed!important;visibility:hidden}
+#advanced h2{font:600 34px/1.1 var(--serif);margin:10px 0 4px}
+#advanced h2:focus{outline:none}
+#advanced h3{font:600 15px/1.4 "Instrument Sans",system-ui,sans-serif;margin:0 0 8px}
+#advanced p{max-width:72ch}
+#advanced button{width:auto;text-align:center}
+#advTabs,.drive{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 12px}
+#advTabs [aria-pressed=true],#advLive{background:#fff;color:#14143a}
+.pace{display:flex;align-items:center;gap:10px;margin-left:auto}
+.pace input{width:150px}
+.pace output{min-width:9.5em}
+#advText{font:500 21px/1.35 var(--serif);min-height:2.7em;margin:4px 0 12px;max-width:none!important}
+.view{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
+#advChart{width:100%;height:auto;display:block;background:#0003;border-radius:4px}
+.edge{fill:none;stroke:#fff;stroke-opacity:.55;stroke-width:1.6;marker-end:url(#tip)}
+.edge.on{stroke:#ffd02e;stroke-opacity:1;stroke-width:4;marker-end:url(#tipOn)}
+.tip{fill:#fff}.tipOn{fill:#ffd02e}
+.node ellipse{fill:#14143a;stroke:#fff;stroke-width:2}
+.node .inner{fill:none;stroke-width:1.4}
+.node text{fill:#fff;font:500 17px var(--serif);text-anchor:middle;dominant-baseline:central}
+.node.on ellipse{fill:#fff}.node.on .inner{fill:none;stroke:#14143a}.node.on text{fill:#14143a}
+.on-edge{fill:#fff;font:600 14px "Instrument Sans",system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#14143a;stroke-width:5px;stroke-linejoin:round}
+.on-edge.on{fill:#ffd02e}
+.scroll{overflow-x:auto}
+.rules{grid-column:1/-1}
+.side .chart{grid-row:span 2}
+.side .rules{grid-column:2}
+.side{grid-template-rows:auto 1fr}
+#advTable{border-collapse:collapse;width:100%;font-size:14px;line-height:1.35}
+#advTable th,#advTable td{border:1px solid #ffffff50;padding:7px 9px;text-align:left;vertical-align:top}
+#advTable tr.on th{background:#fff;color:#14143a}
+#advTable td.on{background:#ffd02e;color:#14143a;font-weight:600}
+#advanced .none{opacity:.6}
+.strip,.tape{display:flex;flex-wrap:wrap;gap:4px}
+.chip,.tape span{border:1.5px solid #fff9;border-radius:3px;min-width:30px;padding:5px 6px;text-align:center;font-weight:600;font-size:14px}
+.chip{border-color:var(--c);color:var(--c)}
+.chip[style*=transparent]{border-color:#fff9;color:#fff}
+.chip.here{background:#fff;color:#14143a;border-color:#fff}
+.chip.later{opacity:.55}
+.tape{gap:3px}
+.tape span{flex:1 1 0;min-width:26px;max-width:46px;padding:3px 0}
+.tape .end{font-size:12px}
+.tape b{display:block;color:#fff;border-bottom:4px solid var(--c)}
+.tape i{font:italic 500 15px var(--serif)}
+.tape .here{background:#fff;color:#14143a}.tape .here b{color:#14143a}
+.tape .end{align-self:center;border-style:dashed;font-weight:400}
+.stack{display:flex;flex-direction:column;gap:4px;max-width:180px}
+.stack span{border:2px solid #fff;border-radius:3px;padding:6px 12px;font:600 18px var(--serif)}
+.stack .none{border-style:dashed;font-weight:400}
+.grid{width:min(100%,280px);display:block;background:#0004}
+.small{font-size:14px;margin-top:6px}
+@media(max-width:860px){#advanced{padding:20px}.view{grid-template-columns:minmax(0,1fr)}.side .rules{grid-column:1}.side .chart{grid-row:auto}#advChart{min-width:540px}.pace{margin-left:0}#advanced h2{font-size:30px}}
+</style>
+<section id="advanced" aria-label="Advanced: the state machines">
+  <a href="#listen">Back to the picture</a>
+  <h2 id="advTitle" tabindex="-1">Inside the machines</h2>
+  <p id="advAbout"></p>
+  <div id="advTabs" role="group" aria-label="Machine"><button data-m="dfa">Finite</button><button data-m="pda">Pushdown</button><button data-m="lba">Linear-bounded</button><button data-m="tm">Turing</button></div>
+  <div class="drive">
+    <button id="advLive">Pause</button><button id="advBack">Step back</button><button id="advStep">Step</button><button id="advRestart">Start over</button><button id="advSlow">Play slowly</button>
+    <div class="pace"><label for="advSpeed">Speed</label><input id="advSpeed" type="range" min="0.5" max="12" step="0.5" value="2"><output id="advSpeedOut" for="advSpeed"></output></div>
+  </div>
+  <p id="advText"></p>
+  <div class="view">
+    <div class="scroll chart"><svg id="advChart" viewBox="0 0 640 490" role="img" aria-label="State diagram. The table beside it lists the same moves."></svg></div>
+    <div id="advExtra"></div>
+    <div class="scroll rules"><table id="advTable"></table></div>
+  </div>
+</section>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>
