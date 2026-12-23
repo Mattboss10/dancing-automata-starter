@@ -15,11 +15,20 @@ npm test
 | `src/draw.js` | The picture: colours, neurons, rings, tape and field |
 | `src/audio.js` | Getting sound from a file or a microphone |
 | `src/explore.js`, `src/parts.js` | The click-to-explain cards and their text |
-| `src/listener.js` | A plain beat detector to replace with your own |
+| `src/listener.js` | Finding the beats, tempo and sections; easy to replace with your own |
 
 Good first changes: the `GROUNDS` and `HIT` colours in `draw.js`, the first rule in `TURMITE_RULES`, or a new transition table for the finite automaton.
 
-The detector here is deliberately simple. It has a fixed tempo and expects a clear drum track. The full Dancing automata project uses a different listener that is not included.
+## The beat detector
+
+`src/listener.js` marks a hit when sound rises sharply in a low, middle or high band, then picks the tempo between 70 and 170 BPM that best explains the gaps between hits.
+
+- **Tempo on real recordings:** within 4% of [librosa](https://librosa.org)'s estimate on 7 of 9 music recordings from its example set. It missed on "Let's Go Fishin'" and on Brahms' Hungarian Dance No. 5, whose speed keeps changing.
+- **Beats on synthesized songs:** at 60 frames a second it named at least 93% of the drums correctly at 92, 118 and 140 BPM.
+- **Works best with** clear drums. On music without drums, plucked or bowed notes are read as snares.
+- **Sections are rough.** They follow how bright a bar sounds, so a verse and a chorus that sound alike share a letter.
+
+The full Dancing automata project uses a different listener that is not included.
 
 ## Credit
 

@@ -35,7 +35,7 @@ export const PARTS = {
   beats: { name: 'The beats', focus: 'dfa',
     is: 'Kicks, snares and hats, picked out of the sound as it plays.',
     means: 'The alphabet. All four machines read the song through these symbols.',
-    made: 'This demo uses a simple detector that watches for sudden jumps in low, middle and high sound. It expects a clear drum track.' },
+    made: 'The page watches for sudden jumps in low, middle and high sound. It then finds the tempo that explains the gaps between them. Clear drums work best.' },
   delay: { name: 'The Bluetooth delay', focus: null,
     is: 'A slider that holds the picture back by up to 600 milliseconds.',
     means: 'Bluetooth headphones play sound slightly late, so the picture can run ahead of the music.',
