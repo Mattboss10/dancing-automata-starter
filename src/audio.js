@@ -17,6 +17,10 @@ export class AudioIn {
     return this.buf;
   }
 
+  // Hold the sound where it is, and carry on from the same place.
+  pause() { this.heldAt = performance.now() / 1000; if (this.kind !== 'muted') { this.el?.pause(); this.ctx.suspend(); } }
+  resume() { if (this.kind === 'muted') this.t0 += performance.now() / 1000 - this.heldAt; else { this.ctx.resume(); this.el?.play(); } }
+
   async #open(kind) {
     this.ctx ??= new AudioContext({ latencyHint: 'interactive' });
     await this.ctx.resume();
